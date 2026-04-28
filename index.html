@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pemilu IKSDAM 2026-2027| Digital Voting Elegant</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #d4a373;
+            --primary-dark: #a07855;
+            --accent: #faedcd;
+            --bg-body: #fefae0;
+            --white: #ffffff;
+            --text-main: #606c38;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 40px;
+            box-shadow: 0 20px 50px rgba(212, 163, 115, 0.15);
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            gap: 15px;
+        }
+        .side-logo { width: 90px; height: 90px; object-fit: contain; }
+        header h1 { font-family: 'Playfair Display', serif; color: var(--primary-dark); font-size: 2.2rem; text-align: center; flex: 1; }
+
+        .nav {
+            display: flex;
+            background: var(--accent);
+            padding: 6px;
+            border-radius: 50px;
+            max-width: 400px;
+            margin: 0 auto 40px;
+        }
+        .btn-nav {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 12px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--primary-dark);
+            transition: 0.3s;
+        }
+        .btn-nav.active { background: var(--primary); color: var(--white); }
+
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+        @media (max-width: 992px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+        .card {
+            background: var(--white);
+            border: 1px solid var(--accent);
+            border-radius: 30px;
+            padding: 20px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: 0.3s;
+        }
+        .card:hover { transform: translateY(-8px); border-color: var(--primary); }
+
+        .img-box { 
+            width: 140px; height: 140px; margin: 0 auto 15px; 
+            border-radius: 50%; overflow: hidden; border: 4px solid var(--primary); 
+        }
+        .candidate-img { width: 100%; height: 100%; object-fit: cover; }
+
+        .btn-vote {
+            background: var(--primary); color: var(--white); border: none;
+            padding: 12px; border-radius: 25px; font-weight: 700; cursor: pointer; transition: 0.3s;
+        }
+
+        #success-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--white); display: none; flex-direction: column; 
+            justify-content: center; align-items: center; z-index: 3000; text-align: center;
+        }
+
+        #admin-gate {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 2000;
+            backdrop-filter: blur(5px);
+        }
+        .modal-content { background: white; padding: 40px; border-radius: 30px; width: 350px; text-align: center; }
+        
+        #vote-page, #admin-panel { display: none; }
+        .show { display: block !important; }
+        
+        .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        @media (max-width: 850px) { .admin-grid { grid-template-columns: 1fr; } }
+
+        .chart-container { background: white; padding: 30px; border-radius: 30px; border: 1px solid var(--accent); text-align: center; }
+        #voteChart { max-width: 280px !important; margin: 0 auto; }
+        
+        .stat-item {
+            display: flex; justify-content: space-between; padding: 10px;
+            background: var(--bg-body); border-radius: 10px; margin-bottom: 5px; font-weight: 600;
+        }
+
+        input[type="password"], input[type="text"] { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid var(--accent); border-radius: 15px; }
+    </style>
+</head>
+<body>
+
+<audio id="sound-success" src="https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3" preload="auto"></audio>
+
+<div id="success-overlay">
+    <div style="font-size: 120px; margin-bottom: 20px;">🌸</div>
+    <h1 style="color: var(--primary-dark); font-family: 'Playfair Display'; font-size: 3.5rem;">Terima Kasih!</h1>
+    <p style="font-size: 1.2rem; max-width: 400px; margin-top: 15px;">Suara Anda telah tersimpan dengan aman.</p>
+</div>
+
+<div id="admin-gate">
+    <div class="modal-content">
+        <h2 style="font-family: 'Playfair Display';">Dashboard Admin</h2>
+        <input type="password" id="admin-pass" placeholder="Password: admin123" style="text-align:center">
+        <button class="btn-vote" style="width:100%" onclick="verifyAdmin()">Masuk</button>
+        <button style="background:none; border:none; margin-top:20px; color:#aaa; cursor:pointer;" onclick="closeGate()">Batal</button>
+    </div>
+</div>
+
+<div class="container">
+    <div class="header-top">
+        <img src="https://i.ibb.co.com/DD3mfRpd/image.jpg" class="side-logo">
+        <h1>PEMILU IKSDAM 2026-2027</h1>
+        <img src="https://i.ibb.co.com/mFrzNhNQ/image.jpg" class="side-logo">
+    </div>
+
+    <div class="nav">
+        <button id="nav-v" class="btn-nav active" onclick="showPage('vote')">Bilik Suara</button>
+        <button id="nav-a" class="btn-nav" onclick="openGate()">Statistik</button>
+    </div>
+
+    <div id="vote-page" class="show">
+        <div class="grid" id="paslon-container"></div>
+    </div>
+
+    <div id="admin-panel">
+        <div class="admin-grid">
+            <div class="chart-container">
+                <h3>Grafik Suara (%)</h3>
+                <canvas id="voteChart"></canvas>
+                <div id="static-percentages" style="margin-top: 20px;"></div>
+            </div>
+            <div class="chart-container">
+                <h3>Pengaturan Nama</h3>
+                <div id="admin-inputs"></div>
+                <button onclick="factoryReset()" style="color:red; background:none; border:none; cursor:pointer; margin-top:20px; font-size:0.7rem;">[ Reset Sistem ]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const STORAGE_KEY = 'iksdam_v_final_chart_fix';
+    const initialData = {
+        votes: [0, 0, 0, 0],
+        names: ["Kandidat 01", "Kandidat 02", "Kandidat 03", "Kandidat 04"],
+        photos: [
+            "https://i.ibb.co.com/jZMHDXj2/image.jpg",
+            "https://i.ibb.co.com/nMLMhJyB/image.jpg",
+            "https://i.ibb.co.com/sJjz97NQ/image.jpg",
+            "https://i.ibb.co.com/gbqSn2NY/image.jpg"
+        ]
+    };
+
+    let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || initialData;
+    let chartInstance = null;
+
+    function renderVotePage() {
+        let html = "";
+        appData.names.forEach((name, i) => {
+            html += `<div class="card">
+                <div><div class="img-box"><img src="${appData.photos[i]}" class="candidate-img"></div>
+                <h3>${name}</h3></div>
+                <button class="btn-vote" onclick="vote(${i})">PILIH 0${i+1}</button>
+            </div>`;
+        });
+        document.getElementById('paslon-container').innerHTML = html;
+    }
+
+    function renderAdminInputs() {
+        let html = "";
+        appData.names.forEach((name, i) => {
+            html += `<input type="text" value="${name}" onchange="updateName(${i}, this.value)">`;
+        });
+        document.getElementById('admin-inputs').innerHTML = html;
+    }
+
+    function vote(index) {
+        document.getElementById('sound-success').play().catch(()=>{});
+        appData.votes[index]++;
+        save();
+        
+        const overlay = document.getElementById('success-overlay');
+        overlay.style.display = 'flex';
+        setTimeout(() => { 
+            overlay.style.display = 'none';
+            if(chartInstance) updateChart(); 
+        }, 2500);
+    }
+
+    function updateName(index, val) {
+        appData.names[index] = val;
+        save(); renderVotePage(); updateChart();
+    }
+
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
+    function openGate() { document.getElementById('admin-gate').style.display = 'flex'; }
+    function closeGate() { document.getElementById('admin-gate').style.display = 'none'; }
+    
+    function verifyAdmin() {
+        if(document.getElementById('admin-pass').value === "admin123") {
+            closeGate(); showPage('admin');
+            setTimeout(initChart, 100); // Pastikan canvas siap
+        } else { alert("Sandi Salah!"); }
+    }
+
+    function showPage(p) {
+        document.getElementById('vote-page').classList.toggle('show', p === 'vote');
+        document.getElementById('admin-panel').classList.toggle('show', p === 'admin');
+        document.getElementById('nav-v').classList.toggle('active', p === 'vote');
+        document.getElementById('nav-a').classList.toggle('active', p === 'admin');
+    }
+
+    function initChart() {
+        const ctx = document.getElementById('voteChart').getContext('2d');
+        const total = appData.votes.reduce((a, b) => a + b, 0);
+        const data = total === 0 ? [1, 1, 1, 1] : appData.votes;
+        const colors = total === 0 ? ['#eee','#eee','#eee','#eee'] : ['#d4a373', '#faedcd', '#81b29a', '#e07a5f'];
+
+        if(chartInstance) chartInstance.destroy();
+
+        chartInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: appData.names,
+                datasets: [{ data: data, backgroundColor: colors, borderWidth: 5, borderColor: '#fff' }]
+            },
+            options: { cutout: '75%', plugins: { legend: { display: false } } }
+        });
+        updateStaticStats(total);
+    }
+
+    function updateChart() {
+        if(!chartInstance) return;
+        const total = appData.votes.reduce((a, b) => a + b, 0);
+        if(total > 0) {
+            chartInstance.data.datasets[0].data = appData.votes;
+            chartInstance.data.datasets[0].backgroundColor = ['#d4a373', '#faedcd', '#81b29a', '#e07a5f'];
+        }
+        chartInstance.update();
+        updateStaticStats(total);
+    }
+
+    function updateStaticStats(total) {
+        let html = "";
+        appData.names.forEach((name, i) => {
+            const percent = total === 0 ? 0 : ((appData.votes[i] / total) * 100).toFixed(1);
+            html += `<div class="stat-item"><span>${name}</span><span>${percent}% (${appData.votes[i]})</span></div>`;
+        });
+        document.getElementById('static-percentages').innerHTML = html;
+    }
+
+    function factoryReset() { if(confirm("Reset data?")) { localStorage.clear(); location.reload(); } }
+
+    window.onload = () => { renderVotePage(); renderAdminInputs(); };
+</script>
+</body>
+</html>
